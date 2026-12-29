@@ -2,6 +2,9 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
+// Enable React act() environment for jsdom tests
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
 // Mock environment variables
 vi.stubGlobal('import.meta', {
     env: {
@@ -19,23 +22,21 @@ vi.stubGlobal('import.meta', {
     },
 });
 
-// Mock localStorage
-const localStorageMock = {
-    getItem: vi.fn(),
-    setItem: vi.fn(),
-    removeItem: vi.fn(),
-    clear: vi.fn(),
-};
-Object.defineProperty(window, 'localStorage', { value: localStorageMock });
+// Mock localStorage & sessionStorage with functional in-memory stores
+function createMemoryStorage(): Storage {
+    const store = new Map<string, string>();
+    return {
+        get length() { return store.size; },
+        clear: vi.fn(() => { store.clear(); }),
+        getItem: vi.fn((key: string) => store.get(key) ?? null),
+        key: vi.fn((index: number) => Array.from(store.keys())[index] ?? null),
+        removeItem: vi.fn((key: string) => { store.delete(key); }),
+        setItem: vi.fn((key: string, value: string) => { store.set(key, String(value)); }),
+    };
+}
 
-// Mock sessionStorage
-const sessionStorageMock = {
-    getItem: vi.fn(),
-    setItem: vi.fn(),
-    removeItem: vi.fn(),
-    clear: vi.fn(),
-};
-Object.defineProperty(window, 'sessionStorage', { value: sessionStorageMock });
+Object.defineProperty(window, 'localStorage', { value: createMemoryStorage() });
+Object.defineProperty(window, 'sessionStorage', { value: createMemoryStorage() });
 
 // Mock fetch
 global.fetch = vi.fn();

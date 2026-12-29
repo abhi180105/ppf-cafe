@@ -1,0 +1,144 @@
+/* Admin Panel Design System - Warm Cafe Theme */
+/* Scoped strictly to .admin-panel, backed by shared PPF Cafe brand tokens */
+@import '../styles/brand-tokens.css';
+
+.admin-panel {
+  /* Mapped from shared PPF Cafe brand tokens */
+  --bg-primary: var(--ppf-bg-primary);
+  --bg-secondary: var(--ppf-surface);
+  --bg-tertiary: var(--ppf-bg-alt);
+  --text-primary: var(--ppf-ink-primary);
+  --text-secondary: var(--ppf-ink-secondary);
+  --text-muted: var(--ppf-ink-muted);
+  --border-color: var(--ppf-border);
+  --border-strong: var(--ppf-border-strong);
+
+  --primary-color: var(--ppf-brand);
+  --primary-hover: var(--ppf-brand-hover);
+  --primary-light: var(--ppf-brand-soft);
+
+  --accent-warm: var(--ppf-accent-warm);
+  --accent-warm-light: var(--ppf-accent-warm-soft);
+
+  --success-color: var(--ppf-success);
+  --success-light: var(--ppf-success-soft);
+  --info-color: var(--ppf-info);
+  --info-light: var(--ppf-info-soft);
+  --warning-color: var(--ppf-warning);
+  --warning-light: var(--ppf-warning-soft);
+  --error-color: var(--ppf-error);
+  --error-light: var(--ppf-error-soft);
+
+  /* Subtle elevation */
+  --shadow-sm: var(--ppf-shadow-sm);
+  --shadow-md: var(--ppf-shadow-md);
+  --shadow-lg: var(--ppf-shadow-lg);
+
+  /* Border Radius */
+  --radius-sm: var(--ppf-radius-sm);
+  --radius-md: var(--ppf-radius-md);
+  --radius-lg: var(--ppf-radius-lg);
+  --radius-xl: var(--ppf-radius-xl);
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+
+  /* Typography */
+  --font-family-base: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-heading: 'Poppins', 'Inter', 'Roboto', sans-serif;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 0.9375rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+
+  --transition-fast: 150ms ease;
+  --transition-base: 220ms ease;
+
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+
+  font-family: var(--font-family-base);
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+  min-height: 100vh;
+  position: relative;
+  z-index: 2000;
+}
+
+.admin-panel.dark,
+.admin-panel .dark {
+  --bg-primary: #171516;
+  --bg-secondary: #211e1f;
+  --bg-tertiary: #2b2728;
+  --text-primary: #f3efec;
+  --text-secondary: #b9b0aa;
+  --text-muted: #8a807a;
+  --border-color: #352f31;
+  --border-strong: #473f42;
+
+  --primary-color: #e05a6b;
+  --primary-hover: #c94657;
+  --primary-light: rgba(224, 90, 107, 0.16);
+
+  --success-color: #4ade80;
+  --success-light: rgba(74, 222, 128, 0.14);
+  --info-color: #60a5fa;
+  --info-light: rgba(96, 165, 250, 0.14);
+  --warning-color: #fbbf24;
+  --warning-light: rgba(251, 191, 36, 0.14);
+  --error-color: #f87171;
+  --error-light: rgba(248, 113, 113, 0.14);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.admin-panel * {
+  box-sizing: border-box;
+}
+
+.admin-panel *:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.admin-panel ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.admin-panel ::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+.admin-panel ::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+.admin-panel .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-panel .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

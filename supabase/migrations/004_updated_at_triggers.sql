@@ -1,15 +1,7 @@
 -- Migration 004: Updated At Triggers
 -- Created: 2026-10-21
 -- Description: Automatic updated_at timestamp maintenance for all relevant tables
-
--- Generic updated_at trigger function
-CREATE OR REPLACE FUNCTION set_updated_at()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
-BEGIN
-    NEW.updated_at = now();
-    RETURN NEW;
-END;
-$$;
+-- Note: set_updated_at() function is created in migration 000
 
 -- Apply to all tables with updated_at (expenses trigger will be added in migration 009 after expenses table exists)
 CREATE TRIGGER trg_menu_categories_updated BEFORE UPDATE ON menu_categories FOR EACH ROW EXECUTE FUNCTION set_updated_at();

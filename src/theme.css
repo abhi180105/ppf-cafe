@@ -1,40 +1,41 @@
-/* src/styles/theme.css */
+/* src/theme.css - Storefront Theme mapped to shared PPF Cafe brand tokens */
+@import "./styles/brand-tokens.css";
 
-/* ☕ Modern Café Theme - 2025 */
+/* ☕ Modern Café Theme */
 :root {
   /* Color Palette - Warm & Inviting */
-  --background: #faf8f5; /* Soft cream */
-  --background-alt: #f5f1e8; /* Warm cream */
-  --surface: #ffffff;
-  --surface-elevated: #ffffff;
+  --background: var(--ppf-bg-primary);
+  --background-alt: var(--ppf-bg-alt);
+  --surface: var(--ppf-surface);
+  --surface-elevated: var(--ppf-surface);
   
-  /* Primary Colors */
-  --primary: #c17a4a; /* Warm caramel */
-  --primary-dark: #9d5f38; /* Deep caramel */
-  --primary-light: #d89b6f; /* Light caramel */
-  --primary-hover: #b36d42;
+  /* Primary Colors - PPF Cafe Burgundy */
+  --primary: var(--ppf-brand);
+  --primary-dark: var(--ppf-brand-hover);
+  --primary-light: var(--ppf-brand-light);
+  --primary-hover: var(--ppf-brand-hover);
   
   /* Secondary Colors */
-  --secondary: #8B4513; /* Saddle brown */
-  --accent: #e8b88f; /* Peach */
-  --accent-bright: #ff9f5a; /* Bright orange */
+  --secondary: #6e3b2e;
+  --accent: #d9a78c;
+  --accent-bright: var(--ppf-brand);
   
   /* Text Colors */
-  --text-primary: #2c1810; /* Dark brown */
-  --text-secondary: #6b5446; /* Medium brown */
-  --text-tertiary: #9d8b7f; /* Light brown */
+  --text-primary: var(--ppf-ink-primary);
+  --text-secondary: var(--ppf-ink-secondary);
+  --text-tertiary: var(--ppf-ink-muted);
   --text-inverse: #ffffff;
   
   /* Semantic Colors */
-  --success: #4caf50;
-  --error: #ff5252;
-  --warning: #ffc107;
-  --info: #2196f3;
+  --success: var(--ppf-success);
+  --error: var(--ppf-error);
+  --warning: var(--ppf-warning);
+  --info: var(--ppf-info);
   
   /* Border & Dividers */
-  --border: #e8dfd3; /* Light brown border */
-  --border-light: #f2ebe0;
-  --divider: rgba(139, 69, 19, 0.1);
+  --border: var(--ppf-border);
+  --border-light: var(--ppf-bg-alt);
+  --divider: rgba(31, 27, 26, 0.09);
   
   /* Border Radius */
   --radius-xs: 6px;
@@ -67,9 +68,9 @@
   --glass-border: rgba(255, 255, 255, 0.3);
   --glass-shadow: 0 8px 32px rgba(139, 69, 19, 0.1);
   
-  /* Typography - Optimized for readability */
-  --font-body: "Roboto", "Open Sans", "Segoe UI", sans-serif;
-  --font-heading: "Poppins", "Montserrat", "Segoe UI", sans-serif;
+  /* Typography - Unified with Admin Panel */
+  --font-body: var(--ppf-font-body);
+  --font-heading: var(--ppf-font-heading);
   --font-mono: "Fira Code", "Courier New", monospace;
   
   /* Font Sizes - Mobile-first */

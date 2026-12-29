@@ -1,0 +1,339 @@
+.order-details-page .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.order-details-page .spin {
+  animation: uiSpin 1s linear infinite;
+}
+
+.order-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: var(--spacing-lg);
+  align-items: start;
+}
+
+.order-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.order-header,
+.status-section,
+.items-section,
+.instructions-section,
+.bill-section,
+.customer-section,
+.summary-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.order-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.order-identity h1 {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+}
+
+.order-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-section h2,
+.items-section h2,
+.instructions-section h2,
+.bill-section h2,
+.customer-section h2,
+.summary-card h3 {
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+/* Status Timeline */
+.status-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--spacing-lg);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.timeline-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.timeline-step.done {
+  border-color: rgba(21, 128, 61, 0.35);
+  background: var(--success-light);
+  color: var(--text-primary);
+}
+
+.timeline-step.done .timeline-dot {
+  color: var(--success-color);
+}
+
+.timeline-step.cancelled {
+  border-color: rgba(220, 38, 38, 0.35);
+  background: var(--error-light);
+  color: var(--text-primary);
+}
+
+.timeline-step.cancelled .timeline-dot {
+  color: var(--error-color);
+}
+
+.timeline-dot {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.timeline-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.timeline-body strong {
+  font-size: var(--font-size-xs);
+}
+
+.timeline-body span {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.terminal-status {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.items-table-container {
+  overflow-x: auto;
+}
+
+.items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.items-table th,
+.items-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+
+.items-table th {
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+}
+
+.items-table tfoot td {
+  border-bottom: none;
+  padding-top: 8px;
+  padding-bottom: 4px;
+}
+
+.text-right {
+  text-align: right !important;
+}
+
+.amount-cell.discount {
+  color: var(--success-color);
+}
+
+.amount-cell.total {
+  font-size: var(--font-size-base);
+  color: var(--primary-color);
+}
+
+.instructions-text {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+
+.bill-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.bill-info,
+.bill-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.bill-number {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.bill-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  font-size: var(--font-size-sm);
+}
+
+.bill-totals .total-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.bill-totals .total-row.total {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  font-weight: 700;
+}
+
+.payments-list {
+  margin-top: var(--spacing-md);
+}
+
+.payments-list h3 {
+  margin: 0 0 8px;
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.payment-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+
+.payment-method,
+.payment-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.customer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.customer-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.customer-item svg {
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.customer-item.address {
+  grid-column: 1 / -1;
+}
+
+.customer-item .label {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.customer-item .value {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.order-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: var(--font-size-sm);
+}
+
+.summary-row:last-child {
+  border-bottom: none;
+}
+
+.summary-row.total {
+  font-size: var(--font-size-base);
+}
+
+@media (max-width: 960px) {
+  .order-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .status-timeline {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-grid {
+    grid-template-columns: 1fr;
+  }
+}

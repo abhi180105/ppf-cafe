@@ -1,0 +1,109 @@
+/* Shared PPF Cafe Brand Design Tokens
+ * Single source of truth for both the Customer Storefront and Admin Panel.
+ */
+
+:root {
+  /* Warm Cream / Off-White Surfaces */
+  --ppf-bg-primary: #f8f6f2;
+  --ppf-bg-alt: #f2ede6;
+  --ppf-surface: #ffffff;
+
+  /* Charcoal Typography */
+  --ppf-ink-primary: #1f1b1a;
+  --ppf-ink-secondary: #5a524e;
+  --ppf-ink-muted: #847b76;
+
+  /* PPF Cafe Burgundy Brand Accent */
+  --ppf-brand: #9e2a3b;
+  --ppf-brand-hover: #83202f;
+  --ppf-brand-light: #b83b4e;
+  --ppf-brand-soft: rgba(158, 42, 59, 0.1);
+
+  /* Warm Roast Accent */
+  --ppf-accent-warm: #b45309;
+  --ppf-accent-warm-soft: rgba(180, 83, 9, 0.1);
+
+  /* Borders */
+  --ppf-border: #e5ddd3;
+  --ppf-border-strong: #d3c6b8;
+
+  /* Semantic Status */
+  --ppf-success: #15803d;
+  --ppf-success-soft: rgba(21, 128, 61, 0.1);
+  --ppf-info: #1d4ed8;
+  --ppf-info-soft: rgba(29, 78, 216, 0.1);
+  --ppf-warning: #b45309;
+  --ppf-warning-soft: rgba(180, 83, 9, 0.12);
+  --ppf-error: #dc2626;
+  --ppf-error-soft: rgba(220, 38, 38, 0.1);
+
+  /* Typography */
+  --ppf-font-body: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ppf-font-heading: 'Poppins', 'Inter', 'Roboto', sans-serif;
+
+  /* Radii & Restrained Elevation */
+  --ppf-radius-sm: 6px;
+  --ppf-radius-md: 8px;
+  --ppf-radius-lg: 12px;
+  --ppf-radius-xl: 14px;
+
+  --ppf-shadow-sm: 0 1px 2px rgba(31, 27, 26, 0.05);
+  --ppf-shadow-md: 0 4px 12px rgba(31, 27, 26, 0.07);
+  --ppf-shadow-lg: 0 12px 24px rgba(31, 27, 26, 0.11);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ppf-bg-primary: #171516;
+    --ppf-bg-alt: #2b2728;
+    --ppf-surface: #211e1f;
+    --ppf-ink-primary: #f3efec;
+    --ppf-ink-secondary: #b9b0aa;
+    --ppf-ink-muted: #8a807a;
+    --ppf-brand: #e05a6b;
+    --ppf-brand-hover: #c94657;
+    --ppf-brand-light: #eb7a88;
+    --ppf-brand-soft: rgba(224, 90, 107, 0.16);
+    --ppf-border: #352f31;
+    --ppf-border-strong: #473f42;
+    --ppf-success: #4ade80;
+    --ppf-success-soft: rgba(74, 222, 128, 0.14);
+    --ppf-info: #60a5fa;
+    --ppf-info-soft: rgba(96, 165, 250, 0.14);
+    --ppf-warning: #fbbf24;
+    --ppf-warning-soft: rgba(251, 191, 36, 0.14);
+    --ppf-error: #f87171;
+    --ppf-error-soft: rgba(248, 113, 113, 0.14);
+    --ppf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --ppf-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --ppf-shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.admin-panel.dark,
+.admin-panel .dark,
+[data-theme="dark"] {
+  --ppf-bg-primary: #171516;
+  --ppf-bg-alt: #2b2728;
+  --ppf-surface: #211e1f;
+  --ppf-ink-primary: #f3efec;
+  --ppf-ink-secondary: #b9b0aa;
+  --ppf-ink-muted: #8a807a;
+  --ppf-brand: #e05a6b;
+  --ppf-brand-hover: #c94657;
+  --ppf-brand-light: #eb7a88;
+  --ppf-brand-soft: rgba(224, 90, 107, 0.16);
+  --ppf-border: #352f31;
+  --ppf-border-strong: #473f42;
+  --ppf-success: #4ade80;
+  --ppf-success-soft: rgba(74, 222, 128, 0.14);
+  --ppf-info: #60a5fa;
+  --ppf-info-soft: rgba(96, 165, 250, 0.14);
+  --ppf-warning: #fbbf24;
+  --ppf-warning-soft: rgba(251, 191, 36, 0.14);
+  --ppf-error: #f87171;
+  --ppf-error-soft: rgba(248, 113, 113, 0.14);
+  --ppf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --ppf-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --ppf-shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.45);
+}

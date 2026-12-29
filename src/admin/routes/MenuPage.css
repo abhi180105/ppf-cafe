@@ -1,0 +1,100 @@
+.menu-item-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+}
+
+.menu-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.menu-desc {
+  margin: 1px 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--spacing-md);
+}
+
+.menu-grid-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-grid-media {
+  position: relative;
+  height: 150px;
+  background: var(--bg-tertiary);
+}
+
+.menu-grid-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menu-grid-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.menu-grid-body {
+  padding: var(--spacing-md);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.menu-grid-cat {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.menu-grid-body h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.menu-grid-body p {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.menu-grid-prices {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.menu-grid-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--spacing-md);
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-primary);
+}
+

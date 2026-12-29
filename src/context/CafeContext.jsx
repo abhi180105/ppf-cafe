@@ -8,8 +8,9 @@ import {
   getStatus,
   addReview,
 } from "../services/sheetAPI";
+import { fetchPublicCatalog, USE_SUPABASE_CATALOG } from "../services/catalogAPI";
 import { DEFAULT_TIMES, STORAGE_KEYS } from "../services/constants";
-import { sanitizeForWhatsApp } from "../utils/sanitize";
+
 
 // Split contexts for better performance
 // DataContext: Static/rarely changing data (menu, combos, promos, reviews, status)
@@ -30,6 +31,7 @@ const safeJSON = (value, fallback = []) => {
 
 // Provider Component
 export const CafeProvider = ({ children }) => {
+  const [categories, setCategories] = useState([]);
   const [menu, setMenu] = useState([]);
   const [combos, setCombos] = useState([]);
   const [promos, setPromos] = useState([]);
@@ -55,7 +57,39 @@ export const CafeProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
 
+  const loadCatalogFromSupabase = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const catalog = await fetchPublicCatalog();
+      setCategories(catalog.categories);
+      setMenu(catalog.menu);
+      setCombos(catalog.combos);
+      setPromos(catalog.promos);
+      if (catalog.settings) {
+        setStatus({
+          isOpen: catalog.settings.isOpen,
+          openTime: catalog.settings.openTime || import.meta.env.VITE_DEFAULT_OPEN_TIME || DEFAULT_TIMES.OPEN,
+          closeTime: catalog.settings.closeTime || import.meta.env.VITE_DEFAULT_CLOSE_TIME || DEFAULT_TIMES.CLOSE,
+        });
+      }
+      setLastUpdated(new Date().toLocaleTimeString());
+    } catch (err) {
+      console.warn("[PPF] Supabase catalog fetch:", err.message);
+      setError(`Unable to fetch menu: ${err.message}`);
+      setCategories([]);
+      setMenu([]);
+      setCombos([]);
+      setPromos([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const loadMenu = useCallback(async () => {
+    if (USE_SUPABASE_CATALOG) {
+      return loadCatalogFromSupabase();
+    }
     try {
       setLoading(true);
       setError(null);
@@ -191,10 +225,16 @@ export const CafeProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    if (USE_SUPABASE_CATALOG) {
+      Promise.all([loadCatalogFromSupabase(), loadReviews()]).catch((err) => {
+        console.warn("[PPF] Initial load:", err.message);
+      });
+      return;
+    }
     Promise.all([loadMenu(), loadStatus(), loadReviews(), loadCombos(), loadPromos()]).catch((err) => {
       console.warn("[PPF] Initial load:", err.message);
     });
-  }, [loadMenu, loadStatus, loadReviews, loadCombos, loadPromos]);
+  }, [loadCatalogFromSupabase, loadMenu, loadStatus, loadReviews, loadCombos, loadPromos]);
 
   // 🧮 Add item to bowl
   const addToBowl = useCallback((item) => {
@@ -278,68 +318,7 @@ export const CafeProvider = ({ children }) => {
     }
   }, [loadReviews]);
 
-  const buildWhatsAppMessage = useCallback((orderId = null, extraData = {}) => {
-    const phone = import.meta.env.VITE_WHATSAPP_NUMBER;
-    const safeBowl = Array.isArray(bowl) ? bowl : [];
 
-    if (!phone || safeBowl.length === 0 || !orderType) return null;
-
-    const sanitizedName = sanitizeForWhatsApp(customerInfo?.name || "Not provided");
-    const sanitizedPhone = sanitizeForWhatsApp(customerInfo?.phone || "Not provided");
-    const sanitizedAddress = sanitizeForWhatsApp(customerInfo?.address || "Not provided");
-    const sanitizedInstructions = sanitizeForWhatsApp(specialInstructions);
-
-    const { schedule, location } = extraData;
-
-    let headerSection = `🍔 *New Order*\n\n`;
-    if (orderId) headerSection += `*Order ID:* ${orderId}\n`;
-
-    let customerSection = `👤 *Customer*\n`;
-    customerSection += `Name: ${sanitizedName}\n`;
-    customerSection += `Phone: ${sanitizedPhone}\n`;
-    
-    if (orderType === "delivery") {
-      customerSection += `📍 Address: ${sanitizedAddress}\n`;
-    }
-
-    let orderInfoSection = `🛒 *ORDER DETAILS*\n`;
-    if (extraData?.schedule && extraData.schedule.mode === "Scheduled") {
-      orderInfoSection += `Order Timing: Scheduled\nDate: ${extraData.schedule.date}\nTime: ${extraData.schedule.time}\n`;
-    } else {
-      orderInfoSection += `Order Timing: ASAP\n`;
-    }
-    orderInfoSection += `Type: ${orderType === "takeaway" ? "Pickup" : orderType === "dine-in" ? "Dine-in" : "Delivery"}\n`;
-
-    // Build items list
-    const items = safeBowl
-      .map((b) => `• ${b.quantity} ${b.name}`)
-      .join("\n");
-
-    const total = calculateTotal();
-
-    let locationSection = '';
-    if (location && location.lat && location.lng) {
-      locationSection = `\n🗺️ *Location:*\nhttps://maps.google.com/?q=${location.lat},${location.lng}\n`;
-    }
-
-    const instructionsSection = sanitizedInstructions 
-      ? `\n📝 *Special Instructions:*\n${sanitizedInstructions}\n` 
-      : '';
-
-    // Build complete message with improved formatting
-    const message = `${headerSection}${customerSection}\n${orderInfoSection}
-🛒 *Items*
-━━━━━━━━━━━━━━━━━━━━━━━━
-${items}
-━━━━━━━━━━━━━━━━━━━━━━━━
-${instructionsSection}${locationSection}
-💰 *Payment:* Cash
-*Total: ₹${total}*
-
-✅ Ready to confirm this order!`;
-
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  }, [bowl, orderType, customerInfo, specialInstructions, calculateTotal]);
 
   /** 🏷️ Apply promo code */
   const applyPromo = useCallback((subtotal, promoCode) => {
@@ -419,7 +398,6 @@ ${instructionsSection}${locationSection}
     setSpecialInstructions,
     submitReview,
     calculateTotal,
-    buildWhatsAppMessage,
     applyPromo,
     reloadAll,
   }), [
@@ -432,13 +410,13 @@ ${instructionsSection}${locationSection}
     setSpecialInstructions,
     submitReview,
     calculateTotal,
-    buildWhatsAppMessage,
     applyPromo,
     reloadAll,
   ]);
 
   // State values that can change
   const state = useMemo(() => ({
+    categories,
     menu,
     combos,
     promos,
@@ -453,6 +431,7 @@ ${instructionsSection}${locationSection}
     lastUpdated,
     specialInstructions,
   }), [
+    categories,
     menu,
     combos,
     promos,
@@ -493,6 +472,7 @@ export const useMenuData = () => {
   const context = useContext(DataContext);
   if (!context) throw new Error("useMenuData must be used within CafeProvider");
   return {
+    categories: context.categories,
     menu: context.menu,
     combos: context.combos,
     promos: context.promos,
@@ -519,7 +499,6 @@ export const useBowl = () => {
     clearBowl: context.clearBowl,
     addComboToBowl: context.addComboToBowl,
     calculateTotal: context.calculateTotal,
-    buildWhatsAppMessage: context.buildWhatsAppMessage,
     setOrderType: context.setOrderType,
     setCustomerInfo: context.setCustomerInfo,
     setSpecialInstructions: context.setSpecialInstructions,

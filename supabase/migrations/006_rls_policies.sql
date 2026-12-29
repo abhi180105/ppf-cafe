@@ -2,7 +2,7 @@
 -- Created: 2026-10-21
 -- Description: RLS policies for public read, staff write, and secure financial operations
 
--- Enable RLS on all tables
+-- Enable RLS on all tables (except staff_users which is created in migration 007)
 ALTER TABLE menu_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE menu_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE combos ENABLE ROW LEVEL SECURITY;
@@ -19,7 +19,7 @@ ALTER TABLE refunds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rate_limits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE staff_users ENABLE ROW LEVEL SECURITY;
+-- staff_users RLS enabled in migration 007 after table creation
 
 -- ============================================================
 -- PUBLIC READ POLICIES (anon role)
@@ -147,15 +147,6 @@ CREATE POLICY "Staff read audit log" ON audit_log
 -- Reviews: staff full access (moderation)
 CREATE POLICY "Staff full access reviews" ON reviews
     FOR ALL USING (is_staff_v2());
-
--- ============================================================
--- STAFF_USERS TABLE POLICIES
--- ============================================================
--- Staff users can read their own record (uses auth.uid() which is Supabase-only)
--- In plain PostgreSQL, this policy will be created but auth.uid() will return NULL
--- This is acceptable as the policy just won't match any rows
-CREATE POLICY "Staff read own record" ON staff_users
-    FOR SELECT USING (auth.uid() = user_id);
 
 -- ============================================================
 -- RATE_LIMITS TABLE POLICIES

@@ -1,12 +1,14 @@
 // src/components/Navbar.jsx
 import { memo, useState, useEffect } from "react";
 import { useBowl } from "../context/CafeContext";
+import OrderTrackingModal from "./OrderTrackingModal";
 import styles from "../styles/components/Navbar.module.css";
 
 function Navbar({ onBowlClick }) {
   const { bowl = [] } = useBowl();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
+  const [trackOpen, setTrackOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -38,6 +40,7 @@ function Navbar({ onBowlClick }) {
   const itemCount = safeBowl.reduce((sum, b) => sum + (b?.quantity || 0), 0);
 
   return (
+    <>
     <nav className={`${styles.navbar} ${!isVisible ? styles.hidden : ''}`}>
       <div className={styles.logo} onClick={() => scrollToSection('home')} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && scrollToSection('home')}>
         <img src="/ppflogo.png" alt="Prime Patties & Foods Logo" className={styles.logoImage} />
@@ -50,6 +53,9 @@ function Navbar({ onBowlClick }) {
         </button>
         <button onClick={() => scrollToSection('reviews')} className={styles.navLink}>
           Reviews
+        </button>
+        <button onClick={() => setTrackOpen(true)} className={styles.navLink}>
+          Order History
         </button>
         <button 
           onClick={onBowlClick} 
@@ -65,6 +71,8 @@ function Navbar({ onBowlClick }) {
         </button>
       </div>
     </nav>
+    <OrderTrackingModal isOpen={trackOpen} onClose={() => setTrackOpen(false)} />
+  </>
   );
 }
 

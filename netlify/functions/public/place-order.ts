@@ -1,60 +1,75 @@
 // Netlify Function: Customer Order Creation
-// POST /.netlify/functions/place-order
+// POST /.netlify/functions/public/place-order
 
+import crypto from 'node:crypto';
 import type { Handler, HandlerEvent, HandlerContext } from '@netlify/functions';
 import { getSupabaseAdmin } from '../_shared/supabase';
 import { PlaceOrderBodySchema, validate } from '../_shared/validation';
 import { handleError, handleValidationError, createSuccessResponse, createErrorResponse, ErrorCodes } from '../_shared/errors';
-import { logInfo, logError, createChildLogger } from '../_shared/logging';
+import { logError, createChildLogger } from '../_shared/logging';
+import { getClientIpForRateLimit, getRateLimitKey } from '../_shared/security';
 
-// Extract client IP with fallback chain (Netlify sets these headers)
-function getClientIp(event: HandlerEvent): string {
-    // Netlify sets x-forwarded-for (may contain multiple IPs, first is original client)
-    const forwarded = event.headers['x-forwarded-for'];
-    if (forwarded) {
-        const ips = forwarded.split(',').map(ip => ip.trim());
-        // Return first non-private IP if possible, else first
-        for (const ip of ips) {
-            if (!ip.startsWith('10.') && !ip.startsWith('192.168.') && !ip.startsWith('172.')) {
-                return ip;
-            }
-        }
-        return ips[0];
-    }
-    // Fallback to x-real-ip (set by some proxies)
-    if (event.headers['x-real-ip']) return event.headers['x-real-ip'];
-    // Fallback to Netlify context (if available)
-    // Note: Netlify Functions v2 may provide clientContext
-    // @ts-ignore - Netlify context extension
-    if (typeof globalThis !== 'undefined' && (globalThis as any).netlifyContext?.clientContext?.custom?.ip) {
-        // @ts-ignore
-        return (globalThis as any).netlifyContext.clientContext.custom.ip;
-    }
-    return 'unknown';
+function json(statusCode: number, body: unknown, extraHeaders: Record<string, string> = {}) {
+    return {
+        statusCode,
+        headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+            ...extraHeaders,
+        },
+        body: JSON.stringify(body),
+    };
 }
 
 const handler: Handler = async (event: HandlerEvent, context: HandlerContext) => {
     const correlationId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     const logger = createChildLogger({ correlationId, functionName: 'place-order' });
 
-    if (event.httpMethod !== 'POST') return createErrorResponse({ code: ErrorCodes.VALIDATION_ERROR, message: 'Method not allowed', statusCode: 405 }, correlationId);
-    if (!event.body) return createErrorResponse({ code: ErrorCodes.VALIDATION_ERROR, message: 'Request body required', statusCode: 400 }, correlationId);
+    if (event.httpMethod !== 'POST') {
+        return json(405, createErrorResponse({ code: ErrorCodes.VALIDATION_ERROR, message: 'Method not allowed', statusCode: 405 }, correlationId));
+    }
+    if (!event.body) {
+        return json(400, createErrorResponse({ code: ErrorCodes.VALIDATION_ERROR, message: 'Request body required', statusCode: 400 }, correlationId));
+    }
 
-    // Rate limiting by IP (with improved IP extraction)
-    const clientIp = getClientIp(event);
+    const clientIp = getClientIpForRateLimit(event, context);
     const supabase = getSupabaseAdmin();
-    const { data: rateLimit } = await supabase.rpc('check_rate_limit', { p_identifier: clientIp, p_endpoint: 'place-order', p_max_requests: 10, p_window_minutes: 15 });
-    if (rateLimit && !rateLimit.allowed) return { statusCode: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '900' }, body: JSON.stringify(createErrorResponse({ code: ErrorCodes.RATE_LIMITED, message: 'Rate limit exceeded. Try again later.', statusCode: 429 }, correlationId)) };
-
-    let body: unknown;
-    try { body = JSON.parse(event.body || '{}'); } catch { return createErrorResponse({ code: ErrorCodes.VALIDATION_ERROR, message: 'Invalid JSON', statusCode: 400 }, correlationId); }
-
-    const bodyValidation = validate(PlaceOrderBodySchema, body);
-    if (!bodyValidation.success) return handleValidationError(bodyValidation.errors, correlationId);
-
-    const orderData = bodyValidation.data;
+    const rateLimitKey = getRateLimitKey(event, context);
 
     try {
+        const { data: rateLimit } = await supabase.rpc('check_rate_limit', {
+            p_identifier: rateLimitKey,
+            p_endpoint: 'place-order',
+            p_max_requests: 10,
+            p_window_minutes: 15,
+        });
+        if (rateLimit && !rateLimit.allowed) {
+            return json(
+                429,
+                createErrorResponse({ code: ErrorCodes.RATE_LIMITED, message: 'Rate limit exceeded. Try again later.', statusCode: 429 }, correlationId),
+                { 'Retry-After': '900' }
+            );
+        }
+
+        let body: unknown;
+        try {
+            body = JSON.parse(event.body);
+        } catch {
+            return json(400, createErrorResponse({ code: ErrorCodes.VALIDATION_ERROR, message: 'Invalid JSON', statusCode: 400 }, correlationId));
+        }
+
+        const bodyValidation = validate(PlaceOrderBodySchema, body);
+        if (!bodyValidation.success) {
+            return json(400, handleValidationError(bodyValidation.errors, correlationId));
+        }
+
+        const orderData = bodyValidation.data;
+        if (orderData.order_type === 'delivery' && !orderData.address) {
+            return json(400, createErrorResponse({ code: ErrorCodes.VALIDATION_ERROR, message: 'Delivery address is required', statusCode: 400 }, correlationId));
+        }
+
+        const trackingToken = crypto.randomBytes(24).toString('base64url');
+
         const { data: result, error } = await supabase.rpc('create_order_server', {
             p_customer_name: orderData.customer_name,
             p_phone: orderData.phone,
@@ -67,14 +82,54 @@ const handler: Handler = async (event: HandlerEvent, context: HandlerContext) =>
             p_delivery_longitude: orderData.delivery_longitude || null,
             p_items: orderData.items,
             p_idempotency_key: orderData.idempotency_key,
+            p_payment_method_requested: orderData.payment_method_requested,
+            p_promo_code: orderData.promo_code || null,
+            p_tracking_token: trackingToken,
         });
 
         if (error) throw error;
-        if (!result.success) return createErrorResponse({ code: result.code || ErrorCodes.INTERNAL_ERROR, message: result.error, statusCode: result.code === 'IDEMPOTENCY_CONFLICT' ? 409 : 400 }, correlationId);
+        if (!result || !result.success) {
+            const isConflict = result?.code === 'IDEMPOTENCY_CONFLICT';
+            return json(
+                isConflict ? 409 : 400,
+                createErrorResponse(
+                    {
+                        code: result?.code || ErrorCodes.VALIDATION_ERROR,
+                        message: result?.error || 'Order creation failed',
+                        statusCode: isConflict ? 409 : 400,
+                    },
+                    correlationId
+                )
+            );
+        }
 
-        logger.info('Order created successfully', { orderId: result.order_id, totalPaise: result.total_paise, clientIp });
-        return { statusCode: 201, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(createSuccessResponse({ order_id: result.order_id, total_paise: result.total_paise, subtotal_paise: result.subtotal_paise }, correlationId)) };
-    } catch (err) { logError('Failed to place order', { error: err instanceof Error ? err.message : String(err) }, err instanceof Error ? err : undefined); return handleError(err, correlationId); }
+        logger.info('Order created successfully', {
+            orderId: result.order_id,
+            totalPaise: result.total_paise,
+            paymentMethodRequested: orderData.payment_method_requested,
+            clientIp,
+        });
+
+        return json(
+            201,
+            createSuccessResponse(
+                {
+                    order_id: result.order_id,
+                    order_number: result.order_number,
+                    tracking_token: result.tracking_token || trackingToken,
+                    subtotal_paise: result.subtotal_paise,
+                    discount_paise: result.discount_paise ?? 0,
+                    total_paise: result.total_paise,
+                    payment_method_requested: result.payment_method_requested || orderData.payment_method_requested,
+                    payment_status: result.payment_status || 'unpaid',
+                },
+                correlationId
+            )
+        );
+    } catch (err) {
+        logError('Failed to place order', { error: err instanceof Error ? err.message : String(err) }, err instanceof Error ? err : undefined);
+        return json(500, handleError(err, correlationId));
+    }
 };
 
 export { handler };

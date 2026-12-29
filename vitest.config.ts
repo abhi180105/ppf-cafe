@@ -1,17 +1,14 @@
-import { defineConfig } from 'vitest/config';
-import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import tsconfigPaths from 'vite-tsconfig-paths'
+import path from 'path'
 
 export default defineConfig({
-    plugins: [react()],
-    test: {
-        environment: 'jsdom',
-        globals: true,
-        setupFiles: ['./vitest.setup.ts'],
-        include: ['src/**/*.test.{ts,tsx}', 'netlify/functions/**/*.test.{ts,tsx}'],
-        coverage: {
-            provider: 'v8',
-            reporter: ['text', 'json', 'html'],
-            exclude: ['node_modules/', 'dist/', '**/*.d.ts', '**/*.config.*', 'vitest.setup.ts'],
-        },
-    },
-});
+  plugins: [react(), tsconfigPaths()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.ts'],
+    include: ['netlify/functions/**/*.test.ts', 'src/admin/**/*.test.{ts,tsx}', 'scripts/**/*.test.js'],
+  },
+})

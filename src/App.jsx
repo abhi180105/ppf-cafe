@@ -1,7 +1,9 @@
 // src/App.jsx
 import { useState } from "react";
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { CafeProvider } from "./context/CafeContext.jsx";
+import { AdminApp } from "./admin/AdminApp";
 
 import Home from "./pages/Home.jsx";
 import Navbar from "./components/Navbar.jsx";
@@ -13,17 +15,19 @@ import "./App.css";
 export default function App() {
   const [showBowl, setShowBowl] = useState(false);
 
-
-
   return (
     <HelmetProvider>
-      <CafeProvider>
-
-        <SEO />
-        <Navbar onBowlClick={() => setShowBowl(true)} />
-        <Home showBowl={showBowl} setShowBowl={setShowBowl} />
-        <BowlSidebar isOpen={showBowl} onClose={() => setShowBowl(false)} />
-      </CafeProvider>
+      <BrowserRouter>
+        <CafeProvider>
+          <SEO />
+          <Navbar onBowlClick={() => setShowBowl(true)} />
+          <Routes>
+            <Route path="/" element={<Home showBowl={showBowl} setShowBowl={setShowBowl} />} />
+            <Route path="/admin/*" element={<AdminApp />} />
+          </Routes>
+          <BowlSidebar isOpen={showBowl} onClose={() => setShowBowl(false)} />
+        </CafeProvider>
+      </BrowserRouter>
     </HelmetProvider>
   );
 }

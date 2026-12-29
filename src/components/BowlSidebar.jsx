@@ -7,6 +7,13 @@ import DeliveryLocationCheck from "./DeliveryLocationCheck";
 import ScheduleSelector from "./ScheduleSelector";
 import ToastNotification from "./ToastNotification";
 import { placeOrder } from "../services/sheetAPI";
+import {
+  generateIdempotencyKey,
+  placeSupabaseOrder,
+  saveRecentOrderTrack,
+  USE_SUPABASE_ORDERS,
+} from "../services/catalogAPI";
+import OrderTrackingModal from "./OrderTrackingModal";
 import { CHECKOUT_STORAGE_KEY } from "../services/constants";
 import styles from "../styles/components/BowlSidebar.module.css";
 
@@ -30,26 +37,18 @@ function saveCheckoutState(state) {
   }
 }
 
-// --------------------------------------------------------------------------
-// WhatsApp open helper — detects blocked popups and provides fallback
-// --------------------------------------------------------------------------
-function openWhatsApp(url) {
-  // Try window.open() first; most mobile browsers open WA directly
-  const newWin = window.open(url, "_blank", "noopener,noreferrer");
-  if (!newWin || newWin.closed || typeof newWin.closed === "undefined") {
-    // Popup was blocked — fall back to location.href (same-tab navigation)
-    return { opened: false, url };
-  }
-  return { opened: true };
-}
-
 export default function BowlSidebar({ isOpen, onClose }) {
   const sidebarRef = useRef(null);
   const [formErrors, setFormErrors] = useState(false);
 
   // Submission state — drives button lock & loading UI
   const [submitState, setSubmitState] = useState("idle"); // idle | loading | success | error
-  const [whatsappFallback, setWhatsappFallback] = useState(null); // URL when popup blocked
+
+  const [paymentMethodRequested, setPaymentMethodRequested] = useState("cash");
+  const [promoCode, setPromoCode] = useState("");
+  const [lastOrderTracking, setLastOrderTracking] = useState(null);
+  const [trackingModalOpen, setTrackingModalOpen] = useState(false);
+  const idempotencyKeyRef = useRef(null);
 
   const [toast, setToast] = useState(null);
 
@@ -69,7 +68,7 @@ export default function BowlSidebar({ isOpen, onClose }) {
     clearBowl,
     addComboToBowl,
     calculateTotal,
-    buildWhatsAppMessage,
+
     orderType,
     customerInfo,
     specialInstructions,
@@ -146,8 +145,7 @@ export default function BowlSidebar({ isOpen, onClose }) {
       // Guard: prevent re-entry while loading
       if (submitState === "loading") return;
 
-      // Dismiss any stale WhatsApp fallback UI
-      setWhatsappFallback(null);
+
 
       if (!orderType) {
         setToast({
@@ -225,55 +223,71 @@ export default function BowlSidebar({ isOpen, onClose }) {
           distance: locationData?.distance || "",
         };
 
-        // ── Save to Google Sheets ──────────────────────────────────────
-        const result = await placeOrder(orderPayload);
-
-        let formattedTime = scheduleTime;
-        if (scheduleTime) {
-          const [h, m] = scheduleTime.split(":");
-          const hr = parseInt(h);
-          formattedTime = `${hr % 12 || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`;
-        }
-
-        const extraData = {
-          schedule:
-            orderMode === "Scheduled"
-              ? { mode: "Scheduled", date: scheduleDate, time: formattedTime }
-              : null,
-          location: locationData
-            ? { lat: locationData.lat, lng: locationData.lng }
-            : null,
-        };
-
-        const finalLink = buildWhatsAppMessage(result.orderId, extraData);
-
-        if (!finalLink) {
-          setToast({
-            message: "Unable to generate order link. Please try again.",
-            type: "error",
+        let result;
+        if (USE_SUPABASE_ORDERS) {
+          let scheduledForIso;
+          if (orderMode === "Scheduled" && scheduleDate && scheduleTime) {
+            const [y, m, d] = scheduleDate.split("-").map(Number);
+            const [hr, min] = scheduleTime.split(":").map(Number);
+            scheduledForIso = new Date(y, m - 1, d, hr, min).toISOString();
+          }
+          const normalizedOrderType = orderType === "dine-in" ? "dine_in" : orderType;
+          if (!idempotencyKeyRef.current) {
+            idempotencyKeyRef.current = generateIdempotencyKey();
+          }
+          result = await placeSupabaseOrder({
+            customer_name: (customerInfo?.name || "").trim(),
+            phone: String(customerInfo?.phone || "").replace(/\D/g, ""),
+            address: (customerInfo?.address || "").trim(),
+            order_type: normalizedOrderType,
+            order_mode: orderMode,
+            scheduled_for: scheduledForIso,
+            special_instructions: specialInstructions || "",
+            delivery_latitude: locationData?.lat ? Number(locationData.lat) : undefined,
+            delivery_longitude: locationData?.lng ? Number(locationData.lng) : undefined,
+            items: bowl.map((b) => ({
+              item_id: b.id,
+              quantity: b.quantity,
+              is_combo: Boolean(b.isCombo),
+            })),
+            idempotency_key: idempotencyKeyRef.current,
+            payment_method_requested: paymentMethodRequested,
+            promo_code: promoCode.trim() || undefined,
           });
-          setSubmitState("error");
-          return;
-        }
-
-        // ── Open WhatsApp ──────────────────────────────────────────────
-        const { opened, url } = openWhatsApp(finalLink);
-        setSubmitState("success");
-
-        if (opened) {
-          setToast({
-            message: "Order placed! Opening WhatsApp... 💬",
-            type: "success",
-          });
+          idempotencyKeyRef.current = generateIdempotencyKey();
+          const entry = {
+            orderNumber: result.orderId,
+            trackingToken: result.trackingToken || undefined,
+            total: result.total,
+            createdAt: new Date().toISOString(),
+            itemsSummary: bowl.map((b) => `${b.quantity}x ${b.name}`).join(", "),
+            orderType,
+            paymentMethod: result.paymentMethodRequested || paymentMethodRequested,
+          };
+          saveRecentOrderTrack(entry);
+          if (result.trackingToken) {
+            setLastOrderTracking(entry);
+          }
         } else {
-          // Popup blocked or unsupported — show fallback UI
-          setWhatsappFallback(url);
-          setToast({
-            message:
-              "WhatsApp could not be opened automatically. Please tap the button below to open it.",
-            type: "warning",
+          // ── Save to Google Sheets (legacy default) ─────────────────────
+          result = await placeOrder(orderPayload);
+          saveRecentOrderTrack({
+            orderNumber: result.orderId || `ORD-${Date.now()}`,
+            total,
+            createdAt: new Date().toISOString(),
+            itemsSummary: orderPayload.items,
+            orderType,
+            paymentMethod: "cash",
           });
         }
+
+        setSubmitState("success");
+        setToast({
+          message: result.orderId
+            ? `Order ${result.orderId} placed successfully!`
+            : "Order placed successfully!",
+          type: "success",
+        });
       } catch (err) {
         console.warn("[PPF] Place order error:", err.message);
 
@@ -302,7 +316,9 @@ export default function BowlSidebar({ isOpen, onClose }) {
       submitState,
       orderType,
       customerInfo,
-      buildWhatsAppMessage,
+      paymentMethodRequested,
+      promoCode,
+  
       total,
       locationData,
       orderMode,
@@ -324,7 +340,7 @@ export default function BowlSidebar({ isOpen, onClose }) {
   const orderBtnLabel = useMemo(() => {
     if (submitState === "loading") return "⏳ Processing…";
     if (submitState === "success") return "✅ Order Sent!";
-    return "Order via WhatsApp 💬";
+    return "Place Order";
   }, [submitState]);
 
   const orderBtnDisabled = submitState === "loading";
@@ -460,21 +476,54 @@ export default function BowlSidebar({ isOpen, onClose }) {
                 />
               </div>
 
-              {/* WhatsApp Fallback UI — shown when popup is blocked */}
-              {whatsappFallback && (
-                <div className={styles.whatsappFallback}>
-                  <p>📱 Tap below to open WhatsApp and confirm your order:</p>
-                  <a
-                    href={whatsappFallback}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.whatsappFallbackBtn}
-                    onClick={() => setWhatsappFallback(null)}
-                  >
-                    Open WhatsApp 💬
-                  </a>
+              {/* Payment Method & Optional Promo (Supabase Orders Mode) */}
+              {USE_SUPABASE_ORDERS && (
+                <div className={styles.instructionsWrapper} style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                  <div>
+                    <label htmlFor="payment-method-select" className={styles.instructionsLabel}>
+                      Payment Method (Manual Owner Verification)
+                    </label>
+                    <select
+                      id="payment-method-select"
+                      className={styles.instructionsInput}
+                      value={paymentMethodRequested}
+                      onChange={(e) => setPaymentMethodRequested(e.target.value)}
+                    >
+                      <option value="cash">Cash (Pay at Counter / Delivery)</option>
+                      <option value="upi">UPI (Manual Verification by Cafe)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="promo-code-input" className={styles.instructionsLabel}>
+                      Promo Code (Optional)
+                    </label>
+                    <input
+                      id="promo-code-input"
+                      type="text"
+                      className={styles.instructionsInput}
+                      placeholder="e.g., WELCOME10"
+                      value={promoCode}
+                      onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                      maxLength={40}
+                    />
+                  </div>
                 </div>
               )}
+
+              {lastOrderTracking && (
+                <div className={styles.orderConfirmationCard}>
+                  <p>Order <strong>{lastOrderTracking.orderNumber}</strong> placed!</p>
+                  <button
+                    type="button"
+                    className={styles.trackOrderBtn}
+                    onClick={() => setTrackingModalOpen(true)}
+                  >
+                    Track Order Status
+                  </button>
+                </div>
+              )}
+
+
             </div>
 
             <div className={styles.summary}>
@@ -492,14 +541,14 @@ export default function BowlSidebar({ isOpen, onClose }) {
                   Clear Bowl
                 </button>
                 <button
-                  id="order-whatsapp-btn"
+                  id="place-order-btn"
                   className={`${styles.orderBtn} ${
                     hasValidationErrors || orderBtnDisabled ? styles.disabled : ""
                   } ${submitState === "loading" ? styles.loading : ""}`}
                   onClick={handleOrderClick}
                   disabled={orderBtnDisabled}
                   aria-busy={submitState === "loading"}
-                  aria-label="Place order via WhatsApp"
+                  aria-label="Place order"
                 >
                   {submitState === "loading" && (
                     <span className={styles.spinner} aria-hidden="true" />
@@ -518,6 +567,11 @@ export default function BowlSidebar({ isOpen, onClose }) {
           ✕
         </button>
       </div>
+      <OrderTrackingModal
+        isOpen={trackingModalOpen}
+        onClose={() => setTrackingModalOpen(false)}
+        initialToken={lastOrderTracking?.trackingToken || ""}
+      />
     </div>
   );
 }

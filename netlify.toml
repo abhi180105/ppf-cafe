@@ -21,7 +21,7 @@
   to = "/index.html"
   status = 200
 
-[headers]
+[[headers]]
   for = "/.netlify/functions/*"
   [headers.values]
     Access-Control-Allow-Origin = "*"

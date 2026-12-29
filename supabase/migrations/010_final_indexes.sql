@@ -60,6 +60,7 @@ END $$;
 -- ============================================================
 -- CLEANUP: REMOVE DUPLICATE OBJECTS FROM ORIGINAL MIGRATIONS (008, 009, 011, 012, 013)
 -- DO NOT drop functions created in migration 007 (is_staff, is_staff_v2) or 008 (new security functions)
+-- DO NOT drop audit_trigger from migration 005 (it is the CORRECT version used by triggers)
 -- ============================================================
 
 -- Drop OLD broken functions from original migration 008 (different signatures from new ones)
@@ -73,10 +74,7 @@ DROP FUNCTION IF EXISTS get_orders_staff(TEXT, TEXT, TEXT, INT, INT);
 -- DROP FUNCTION IF EXISTS is_staff();
 -- DROP FUNCTION IF EXISTS is_staff_v2();
 
--- Drop OLD broken audit_trigger from original migrations 005/009
-DROP FUNCTION IF EXISTS audit_trigger();
-
--- Drop OLD triggers from original migrations 004/005
+-- Drop OLD broken triggers from original migrations 004/005
 DROP TRIGGER IF EXISTS trg_expenses_updated ON expenses;
 DROP TRIGGER IF EXISTS trg_refunds_updated ON refunds;
 DROP TRIGGER IF EXISTS trg_staff_users_updated ON staff_users;

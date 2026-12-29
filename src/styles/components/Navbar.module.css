@@ -4,18 +4,16 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.9rem 1.5rem;
-  background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--shadow-md);
+  padding: 0.75rem 1.5rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: var(--z-sticky);
-  border-bottom: 1px solid var(--glass-border);
-  transition: transform 0.3s ease-in-out;
+  border-bottom: 1px solid var(--border);
+  transition: transform 0.25s ease-in-out;
   transform: translateY(0);
 }
 
@@ -24,15 +22,7 @@
 }
 
 .navbar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, 
-    transparent 0%, 
-    rgba(193, 122, 74, 0.05) 50%, 
-    transparent 100%
-  );
-  pointer-events: none;
+  display: none;
 }
 
 .logo {
@@ -65,15 +55,11 @@
 }
 
 .logoText {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary);
   font-family: var(--font-heading);
   letter-spacing: -0.02em;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 .navLinks {
